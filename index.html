@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Журнал внутренних заявок с учётом статусов и приоритетов.">
+  <title>Журнал заявок</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="workspace">
+    <aside class="sidebar">
+      <a class="brand" href="#/requests">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Журнал заявок</span>
+      </a>
+      <nav class="navigation" aria-label="Разделы">
+        <a class="nav-link" href="#/requests" data-nav="list" aria-current="page">Все заявки</a>
+        <a class="nav-link" href="#/new" data-nav="new">Новая заявка</a>
+      </nav>
+      <p class="sidebar-note">Данные сохраняются в этом браузере.</p>
+    </aside>
+
+    <main class="main" id="app">
+      <header class="page-header"><h1>Все заявки</h1></header>
+      <noscript>Включите JavaScript, чтобы открыть журнал.</noscript>
+    </main>
+  </div>
+  <p class="feedback" id="feedback" role="status" aria-atomic="true"></p>
+
+  <template id="list-page">
+    <header class="page-header">
+      <h1>Все заявки</h1>
+      <a class="button button-primary" href="#/new"><span aria-hidden="true">+</span> Новая заявка</a>
+    </header>
+    <dl class="summary" aria-label="Количество заявок по статусам">
+      <div class="summary-card"><dt>Всего</dt><dd data-count="all">0</dd></div>
+      <div class="summary-card summary-new"><dt>Новые</dt><dd data-count="new">0</dd></div>
+      <div class="summary-card summary-progress"><dt>В работе</dt><dd data-count="inProgress">0</dd></div>
+      <div class="summary-card summary-closed"><dt>Закрытые</dt><dd data-count="closed">0</dd></div>
+    </dl>
+    <section class="panel list-panel" aria-label="Список заявок">
+      <div class="list-tools">
+        <label>
+          <span class="sr-only">Поиск по теме или заявителю</span>
+          <input type="search" id="search" placeholder="Поиск по теме или заявителю">
+        </label>
+        <label>
+          <span class="sr-only">Фильтр по статусу</span>
+          <select id="status-filter"><option value="">Все статусы</option></select>
+        </label>
+      </div>
+      <table class="request-table">
+        <thead>
+          <tr>
+            <th scope="col">Номер</th>
+            <th scope="col">Тема и заявитель</th>
+            <th scope="col">Категория</th>
+            <th scope="col">Приоритет</th>
+            <th scope="col">Статус</th>
+            <th scope="col">Создана</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="empty-state" hidden></p>
+    </section>
+  </template>
+
+  <template id="request-row">
+    <tr class="request-row">
+      <td class="reference" data-label="Номер"></td>
+      <td class="subject"><a class="request-link"></a><span class="requester"></span></td>
+      <td class="category" data-label="Категория"></td>
+      <td class="priority" data-label="Приоритет"><span class="badge"></span></td>
+      <td class="status" data-label="Статус"><span class="badge"></span></td>
+      <td class="date" data-label="Создана"></td>
+    </tr>
+  </template>
+
+  <template id="detail-page">
+    <a class="back-link" href="#/requests">Все заявки</a>
+    <header class="page-header detail-header">
+      <div><p class="reference" id="request-number"></p><h1></h1></div>
+      <div class="detail-actions">
+        <a class="button button-neutral" id="edit-link">Редактировать</a>
+        <button class="button button-danger" type="button" id="delete-button">Удалить</button>
+      </div>
+    </header>
+    <article class="panel detail-panel">
+      <dl class="detail-grid">
+        <div><dt>Заявитель</dt><dd data-detail="requester"></dd></div>
+        <div><dt>Категория</dt><dd data-detail="category"></dd></div>
+        <div><dt>Приоритет</dt><dd><span class="badge" data-detail="priority"></span></dd></div>
+        <div><dt>Статус</dt><dd><span class="badge" data-detail="status"></span></dd></div>
+        <div><dt>Дата создания</dt><dd data-detail="date"></dd></div>
+      </dl>
+      <h2>Описание</h2>
+      <p class="description" data-detail="description"></p>
+    </article>
+    <dialog aria-labelledby="delete-title" aria-describedby="delete-description" class="delete-dialog">
+      <form method="dialog">
+        <h2 id="delete-title">Удалить заявку?</h2>
+        <p id="delete-description"></p>
+        <p class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button class="button button-neutral" type="submit" value="cancel" autofocus>Отмена</button>
+          <button class="button button-danger" type="submit" value="delete">Удалить заявку</button>
+        </div>
+      </form>
+    </dialog>
+  </template>
+
+  <template id="form-page">
+    <header class="page-header"><h1></h1></header>
+    <form class="panel form-panel">
+      <div class="form-grid">
+        <label class="field field-wide">Тема
+          <input name="title" type="text" maxlength="100" required>
+        </label>
+        <label class="field">Заявитель
+          <input name="requester" type="text" maxlength="80" required>
+        </label>
+        <label class="field">Категория
+          <select name="category" required><option value="" disabled>Выберите категорию</option></select>
+        </label>
+        <label class="field">Приоритет
+          <select name="priority" required></select>
+        </label>
+        <label class="field">Статус
+          <select name="status" required></select>
+        </label>
+        <label class="field field-wide">Описание
+          <textarea name="description" rows="5" maxlength="1500" required></textarea>
+        </label>
+      </div>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="button button-primary" type="submit"></button>
+        <a class="button button-neutral" id="cancel-link">Отмена</a>
+      </div>
+    </form>
+  </template>
+
+  <template id="problem-page">
+    <header class="page-header"><h1></h1></header>
+    <a class="button button-neutral" href="#/requests">Все заявки</a>
+  </template>
+</body>
+</html>
