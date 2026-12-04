@@ -1,0 +1,39 @@
+name: request-journal-labs
+
+services:
+  server:
+    build:
+      context: ./ops/lab
+      dockerfile: server.Dockerfile
+    privileged: true
+    ports:
+      - "127.0.0.1:8183:8081"
+    volumes:
+      - lab-ssh:/lab-ssh
+      - server-docker:/var/lib/docker
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /lab-ssh/known_hosts && docker info >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  ansible:
+    build:
+      context: ./ops/lab
+      dockerfile: ansible.Dockerfile
+    profiles: ["tools"]
+    depends_on:
+      server:
+        condition: service_healthy
+    working_dir: /workspace
+    environment:
+      ANSIBLE_PRIVATE_KEY_FILE: /lab-ssh/id_ed25519
+      ANSIBLE_SSH_COMMON_ARGS: "-o UserKnownHostsFile=/lab-ssh/known_hosts -o IdentitiesOnly=yes"
+    volumes:
+      - .:/workspace:ro
+      - lab-ssh:/lab-ssh:ro
+    command: ["ansible-playbook", "-i", "ansible/inventory.ini", "ansible/deploy-site.yml"]
+
+volumes:
+  lab-ssh:
+  server-docker:
