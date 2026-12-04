@@ -230,6 +230,28 @@ select {
 .detail-grid dd { margin: 5px 0 0; font-weight: 630; }
 .description { margin-top: 8px; max-width: 72ch; white-space: pre-wrap; }
 
+.form-panel { max-width: 760px; padding: clamp(17px, 3vw, 29px); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.field { display: grid; align-content: start; gap: 6px; font-size: .9375rem; font-weight: 650; }
+.field :is(input, select, textarea) { font-weight: 400; }
+.field-wide { grid-column: 1 / -1; }
+.field textarea { resize: vertical; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 22px; }
+.form-error { margin-top: 14px; color: var(--danger); }
+.feedback {
+  position: fixed;
+  z-index: 1;
+  right: 18px;
+  bottom: 18px;
+  max-width: calc(100vw - 36px);
+  border-radius: 8px;
+  background: var(--side);
+  color: #fff;
+  font-size: .9375rem;
+  box-shadow: 0 5px 16px #15233c40;
+}
+.feedback:not(:empty) { padding: 10px 15px; }
+
 @media (max-width: 960px) {
   .request-table thead {
     position: absolute;
@@ -274,6 +296,7 @@ select {
   .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .summary-card { padding: 10px 12px; }
   .list-tools label:first-child { flex-basis: 100%; }
+  .form-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 400px) {

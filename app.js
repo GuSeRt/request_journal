@@ -1,8 +1,10 @@
-import { categories, getRequest, listRequests, priorities, statuses } from './store.js';
+import { categories, createRequest, getRequest, listRequests, priorities, statuses, updateRequest } from './store.js';
 
 const app = document.querySelector('#app');
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
 const filters = { search: '', status: '' };
+const feedback = document.querySelector('#feedback');
+let feedbackTimer;
 
 function template(id) {
   return document.getElementById(id).content.cloneNode(true);
@@ -12,6 +14,12 @@ function addOptions(select, choices) {
   for (const [value, label] of Object.entries(choices)) {
     select.add(new Option(label, value));
   }
+}
+
+function announce(message) {
+  window.clearTimeout(feedbackTimer);
+  feedback.textContent = message;
+  feedbackTimer = window.setTimeout(() => { feedback.textContent = ''; }, 4500);
 }
 
 function setBadge(element, kind, value, label) {
@@ -74,6 +82,7 @@ function renderDetail(id) {
   app.replaceChildren(template('detail-page'));
   app.querySelector('h1').textContent = request.title;
   app.querySelector('#request-number').textContent = `Заявка № ${request.id}`;
+  app.querySelector('#edit-link').href = `#/requests/${request.id}/edit`;
   const details = {
     requester: request.requester,
     category: categories[request.category],
@@ -87,11 +96,50 @@ function renderDetail(id) {
   setBadge(app.querySelector('[data-detail="status"]'), 'status', request.status, statuses[request.status]);
 }
 
+function renderForm(id = null) {
+  const existing = id === null ? null : getRequest(id);
+  app.replaceChildren(template('form-page'));
+  app.querySelector('h1').textContent = existing ? 'Редактирование заявки' : 'Новая заявка';
+  app.querySelector('#cancel-link').href = existing ? `#/requests/${id}` : '#/requests';
+
+  const form = app.querySelector('form');
+  const submit = form.querySelector('button[type="submit"]');
+  const errorMessage = form.querySelector('.form-error');
+  submit.textContent = existing ? 'Сохранить изменения' : 'Создать заявку';
+  addOptions(form.elements.category, categories);
+  addOptions(form.elements.priority, priorities);
+  addOptions(form.elements.status, statuses);
+
+  const initialValues = existing ?? { category: '', priority: 'normal', status: 'new' };
+  for (const field of ['title', 'requester', 'description', 'category', 'priority', 'status']) {
+    form.elements[field].value = initialValues[field] ?? '';
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    errorMessage.hidden = true;
+    const input = Object.fromEntries(new FormData(form));
+    try {
+      const saved = existing ? await updateRequest(id, input) : await createRequest(input);
+      if (form.isConnected) location.hash = `#/requests/${saved.id}`;
+      announce(existing ? 'Изменения сохранены.' : 'Заявка создана.');
+    } catch (error) {
+      errorMessage.textContent = error.message;
+      errorMessage.hidden = false;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
 function renderRoute() {
   const route = location.hash || '#/requests';
   for (const link of document.querySelectorAll('[data-nav]')) {
     if (link.dataset.nav === 'list' && route.startsWith('#/requests')) {
       link.setAttribute('aria-current', route === '#/requests' ? 'page' : 'location');
+    } else if (link.dataset.nav === 'new' && route === '#/new') {
+      link.setAttribute('aria-current', 'page');
     } else {
       link.removeAttribute('aria-current');
     }
@@ -99,8 +147,11 @@ function renderRoute() {
 
   try {
     const detailRoute = /^#\/requests\/(\d+)$/.exec(route);
+    const editRoute = /^#\/requests\/(\d+)\/edit$/.exec(route);
     if (route === '#/requests') renderList();
+    else if (route === '#/new') renderForm();
     else if (detailRoute) renderDetail(Number(detailRoute[1]));
+    else if (editRoute) renderForm(Number(editRoute[1]));
     else throw new Error('Раздел не найден.');
   } catch (error) {
     app.replaceChildren(template('problem-page'));
