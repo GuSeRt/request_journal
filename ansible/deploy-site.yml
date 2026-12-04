@@ -1,0 +1,30 @@
+---
+- name: Deploy the request journal as a static site
+  hosts: lab_server
+  vars:
+    site_root: /srv/request-journal
+    site_url: http://127.0.0.1:8081
+    site_files:
+      - index.html
+      - styles.css
+      - app.js
+      - store.js
+  tasks:
+    - name: Create the nginx document root
+      ansible.builtin.file:
+        path: "{{ site_root }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy the application files
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../{{ item }}"
+        dest: "{{ site_root }}/{{ item }}"
+        mode: "0644"
+      loop: "{{ site_files }}"
+
+    - name: Verify that nginx serves the application files
+      ansible.builtin.uri:
+        url: "{{ site_url }}/{{ item }}"
+        status_code: 200
+      loop: "{{ site_files }}"

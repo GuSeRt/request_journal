@@ -1,0 +1,10 @@
+.git
+.gitignore
+.gitattributes
+ansible
+ops
+docs
+README.md
+compose.yaml
+Jenkinsfile
+*.tar

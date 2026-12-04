@@ -1,0 +1,56 @@
+---
+- name: Deliver and run the Docker image on the lab server
+  hosts: lab_server
+  gather_facts: false
+  vars:
+    app_image: "{{ lookup('ansible.builtin.env', 'APP_IMAGE') }}"
+    image_archive: "{{ playbook_dir }}/../request-journal.tar"
+    archive_dir: /var/tmp/request-journal-images
+    app_container: request-journal-remote
+    app_port: 8080
+  tasks:
+    - name: Require an image tag from the pipeline
+      ansible.builtin.assert:
+        that: app_image | length > 0
+        fail_msg: Set APP_IMAGE or pass app_image as an extra variable.
+
+    - name: Create the image delivery directory
+      ansible.builtin.file:
+        path: "{{ archive_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Transfer the image archive to the remote host
+      ansible.builtin.copy:
+        src: "{{ image_archive }}"
+        dest: "{{ archive_dir }}/request-journal.tar"
+        mode: "0600"
+      register: uploaded_archive
+
+    - name: Check whether this image is already loaded
+      ansible.builtin.command:
+        argv: [docker, image, inspect, "{{ app_image }}"]
+      register: remote_image
+      changed_when: false
+      failed_when: remote_image.rc not in [0, 1]
+
+    - name: Load the archive into the remote Docker daemon
+      ansible.builtin.command:
+        argv: [docker, image, load, --input, "{{ archive_dir }}/request-journal.tar"]
+      when: uploaded_archive.changed or remote_image.rc != 0
+
+    - name: Run the application from the delivered image
+      ansible.builtin.script:
+        cmd: >-
+          {{ (playbook_dir ~ '/../ops/deploy-container.sh') | quote }}
+          {{ app_image | quote }}
+          {{ app_container | quote }}
+          {{ app_port | string | quote }}
+        executable: /bin/sh
+      register: deployment
+      changed_when: deployment.stdout is search('(?m)^CHANGED ')
+
+    - name: Verify the remote application over HTTP
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/"
+        status_code: 200

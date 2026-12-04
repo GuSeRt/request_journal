@@ -1,0 +1,90 @@
+name: request-journal-labs
+
+services:
+  server:
+    build:
+      context: ./ops/lab
+      dockerfile: server.Dockerfile
+    privileged: true
+    ports:
+      - "127.0.0.1:8183:8081"
+      - "127.0.0.1:8185:8080"
+    volumes:
+      - lab-ssh:/lab-ssh
+      - server-docker:/var/lib/docker
+      - site-files:/srv/request-journal
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /lab-ssh/known_hosts && docker info >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  ansible:
+    build:
+      context: ./ops/lab
+      dockerfile: ansible.Dockerfile
+    profiles: ["tools"]
+    depends_on:
+      server:
+        condition: service_healthy
+    working_dir: /workspace
+    environment:
+      ANSIBLE_PRIVATE_KEY_FILE: /lab-ssh/id_ed25519
+      ANSIBLE_SSH_COMMON_ARGS: "-o UserKnownHostsFile=/lab-ssh/known_hosts -o IdentitiesOnly=yes"
+    volumes:
+      - .:/workspace:ro
+      - lab-ssh:/lab-ssh:ro
+    command: ["ansible-playbook", "-i", "ansible/inventory.ini", "ansible/deploy-site.yml"]
+
+  builder:
+    image: docker:29-dind
+    privileged: true
+    command: ["dockerd", "--host=unix:///var/run/lab-docker/docker.sock", "--group=1000"]
+    environment:
+      DOCKER_HOST: unix:///var/run/lab-docker/docker.sock
+    ports:
+      - "127.0.0.1:8184:8080"
+    volumes:
+      - builder-docker:/var/lib/docker
+      - builder-socket:/var/run/lab-docker
+    healthcheck:
+      test: ["CMD", "docker", "info"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  jenkins:
+    build:
+      context: ./ops/lab
+      dockerfile: jenkins.Dockerfile
+    depends_on:
+      builder:
+        condition: service_healthy
+      server:
+        condition: service_healthy
+    environment:
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=false
+      DOCKER_HOST: unix:///var/run/lab-docker/docker.sock
+      LAB_PR4_REF: ${LAB_PR4_REF:-refs/tags/lab-4}
+      LAB_PR5_REF: ${LAB_PR5_REF:-refs/tags/lab-5}
+      ANSIBLE_PRIVATE_KEY_FILE: /lab-ssh/id_ed25519
+      ANSIBLE_SSH_COMMON_ARGS: "-o UserKnownHostsFile=/lab-ssh/known_hosts -o IdentitiesOnly=yes"
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - builder-socket:/var/run/lab-docker
+      - lab-ssh:/lab-ssh:ro
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/login"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  lab-ssh:
+  server-docker:
+  site-files:
+  builder-docker:
+  builder-socket:
+  jenkins-home:
