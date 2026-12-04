@@ -37,8 +37,17 @@ SHA коммита и номер сборки. Скрипт `ops/deploy-containe
 docker pull nginx:1.28-alpine
 $base = Join-Path $env:TEMP 'request-journal-nginx-base.tar'
 docker image save --output $base nginx:1.28-alpine
-docker compose cp $base builder:/tmp/nginx-base.tar
-docker compose exec -T builder docker image load --input /tmp/nginx-base.tar
+@'
+import subprocess
+import sys
+
+with open(sys.argv[1], "rb") as archive:
+    subprocess.run(
+        ["docker", "compose", "exec", "-T", "builder", "docker", "image", "load"],
+        stdin=archive,
+        check=True,
+    )
+'@ | python - $base
 ```
 
 После этого повторите запуск задания. Jenkins по-прежнему получает код
