@@ -42,7 +42,7 @@
     - name: Run the application from the delivered image
       ansible.builtin.script:
         cmd: >-
-          {{ playbook_dir }}/../ops/deploy-container.sh
+          {{ (playbook_dir ~ '/../ops/deploy-container.sh') | quote }}
           {{ app_image | quote }}
           {{ app_container | quote }}
           {{ app_port | string | quote }}

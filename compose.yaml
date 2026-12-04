@@ -8,9 +8,11 @@ services:
     privileged: true
     ports:
       - "127.0.0.1:8183:8081"
+      - "127.0.0.1:8185:8080"
     volumes:
       - lab-ssh:/lab-ssh
       - server-docker:/var/lib/docker
+      - site-files:/srv/request-journal
     healthcheck:
       test: ["CMD-SHELL", "test -s /lab-ssh/known_hosts && docker info >/dev/null 2>&1"]
       interval: 3s
@@ -58,15 +60,21 @@ services:
     depends_on:
       builder:
         condition: service_healthy
+      server:
+        condition: service_healthy
     environment:
       JAVA_OPTS: -Djenkins.install.runSetupWizard=false
       DOCKER_HOST: unix:///var/run/lab-docker/docker.sock
       LAB_PR4_REF: ${LAB_PR4_REF:-refs/tags/lab-4}
+      LAB_PR5_REF: ${LAB_PR5_REF:-refs/tags/lab-5}
+      ANSIBLE_PRIVATE_KEY_FILE: /lab-ssh/id_ed25519
+      ANSIBLE_SSH_COMMON_ARGS: "-o UserKnownHostsFile=/lab-ssh/known_hosts -o IdentitiesOnly=yes"
     ports:
       - "127.0.0.1:8180:8080"
     volumes:
       - jenkins-home:/var/jenkins_home
       - builder-socket:/var/run/lab-docker
+      - lab-ssh:/lab-ssh:ro
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/login"]
       interval: 5s
@@ -76,6 +84,7 @@ services:
 volumes:
   lab-ssh:
   server-docker:
+  site-files:
   builder-docker:
   builder-socket:
   jenkins-home:

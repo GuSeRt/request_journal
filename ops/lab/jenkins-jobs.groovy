@@ -35,4 +35,5 @@ def configurePipeline = { jobName, gitRef ->
 }
 
 configurePipeline('practice-4', System.getenv('LAB_PR4_REF') ?: 'refs/tags/lab-4')
+configurePipeline('practice-5', System.getenv('LAB_PR5_REF') ?: 'refs/tags/lab-5')
 jenkins.save()

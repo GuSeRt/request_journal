@@ -35,5 +35,23 @@ pipeline {
                 sh 'curl --fail --silent --show-error --retry 5 --retry-connrefused http://builder:8080/ -o /dev/null'
             }
         }
+
+        stage('Сохранить Docker-образ в архив') {
+            steps {
+                sh 'docker image save --output request-journal.tar "$APP_IMAGE"'
+            }
+        }
+
+        stage('Доставить образ через Ansible') {
+            steps {
+                sh 'ansible-playbook -i ansible/inventory.ini ansible/deploy-image.yml'
+            }
+        }
+
+        stage('Проверить приложение на сервере') {
+            steps {
+                sh 'curl --fail --silent --show-error --retry 5 --retry-connrefused http://server:8080/ -o /dev/null'
+            }
+        }
     }
 }

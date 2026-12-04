@@ -29,3 +29,17 @@ Docker-демон в сервисе `builder` отделён от Docker Desktop
 подключается к нему по сокету из общего тома. Тег образа включает короткий
 SHA коммита и номер сборки. Скрипт `ops/deploy-container.sh` проверяет
 готовность нового контейнера и возвращает предыдущий, если запуск не удался.
+
+Если Docker Hub отвечает с тайм-аутом внутри `builder`, можно загрузить
+базовый образ через Docker Desktop и передать его во внутренний демон:
+
+```powershell
+docker pull nginx:1.28-alpine
+$base = Join-Path $env:TEMP 'request-journal-nginx-base.tar'
+docker image save --output $base nginx:1.28-alpine
+docker compose cp $base builder:/tmp/nginx-base.tar
+docker compose exec -T builder docker image load --input /tmp/nginx-base.tar
+```
+
+После этого повторите запуск задания. Jenkins по-прежнему получает код
+с GitHub и собирает новый образ по Dockerfile.
