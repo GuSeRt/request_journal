@@ -83,7 +83,10 @@
     <a class="back-link" href="#/requests">Все заявки</a>
     <header class="page-header detail-header">
       <div><p class="reference" id="request-number"></p><h1></h1></div>
-      <a class="button button-neutral" id="edit-link">Редактировать</a>
+      <div class="detail-actions">
+        <a class="button button-neutral" id="edit-link">Редактировать</a>
+        <button class="button button-danger" type="button" id="delete-button">Удалить</button>
+      </div>
     </header>
     <article class="panel detail-panel">
       <dl class="detail-grid">
@@ -96,6 +99,17 @@
       <h2>Описание</h2>
       <p class="description" data-detail="description"></p>
     </article>
+    <dialog aria-labelledby="delete-title" aria-describedby="delete-description" class="delete-dialog">
+      <form method="dialog">
+        <h2 id="delete-title">Удалить заявку?</h2>
+        <p id="delete-description"></p>
+        <p class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button class="button button-neutral" type="submit" value="cancel" autofocus>Отмена</button>
+          <button class="button button-danger" type="submit" value="delete">Удалить заявку</button>
+        </div>
+      </form>
+    </dialog>
   </template>
 
   <template id="form-page">

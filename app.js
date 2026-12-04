@@ -1,4 +1,6 @@
-import { categories, createRequest, getRequest, listRequests, priorities, statuses, updateRequest } from './store.js';
+import {
+  categories, createRequest, deleteRequest, getRequest, listRequests, priorities, statuses, updateRequest,
+} from './store.js';
 
 const app = document.querySelector('#app');
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -94,6 +96,41 @@ function renderDetail(id) {
   }
   setBadge(app.querySelector('[data-detail="priority"]'), 'priority', request.priority, priorities[request.priority]);
   setBadge(app.querySelector('[data-detail="status"]'), 'status', request.status, statuses[request.status]);
+  setupDeletion(request);
+}
+
+function setupDeletion(request) {
+  const dialog = app.querySelector('dialog');
+  const form = dialog.querySelector('form');
+  const buttons = form.querySelectorAll('button');
+  const errorMessage = dialog.querySelector('.form-error');
+  dialog.querySelector('#delete-description').textContent = `Заявка № ${request.id} будет удалена из журнала.`;
+
+  app.querySelector('#delete-button').addEventListener('click', () => {
+    errorMessage.hidden = true;
+    dialog.showModal();
+  });
+  dialog.addEventListener('cancel', (event) => {
+    if (buttons[0].disabled) event.preventDefault();
+  });
+  form.addEventListener('submit', async (event) => {
+    if (event.submitter?.value !== 'delete') return;
+    event.preventDefault();
+    for (const button of buttons) button.disabled = true;
+    try {
+      await deleteRequest(request.id);
+      if (dialog.isConnected) {
+        dialog.close();
+        location.hash = '#/requests';
+      }
+      announce('Заявка удалена.');
+    } catch (error) {
+      errorMessage.textContent = error.message;
+      errorMessage.hidden = false;
+    } finally {
+      for (const button of buttons) button.disabled = false;
+    }
+  });
 }
 
 function renderForm(id = null) {
@@ -133,7 +170,7 @@ function renderForm(id = null) {
   });
 }
 
-function renderRoute() {
+function renderRoute(event) {
   const route = location.hash || '#/requests';
   for (const link of document.querySelectorAll('[data-nav]')) {
     if (link.dataset.nav === 'list' && route.startsWith('#/requests')) {
@@ -158,7 +195,13 @@ function renderRoute() {
     app.querySelector('h1').textContent = error.message;
   }
 
-  document.title = `${app.querySelector('h1').textContent} · Журнал заявок`;
+  const heading = app.querySelector('h1');
+  document.title = `${heading.textContent} · Журнал заявок`;
+  if (event) {
+    window.scrollTo(0, 0);
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
 }
 
 window.addEventListener('hashchange', renderRoute);

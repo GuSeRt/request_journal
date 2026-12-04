@@ -218,6 +218,7 @@ select {
 
 .detail-header h1 { margin-top: 5px; }
 .detail-header > div, .description, .detail-grid dd { overflow-wrap: anywhere; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .detail-panel { padding: clamp(18px, 3vw, 29px); }
 .detail-grid {
   display: grid;
@@ -251,6 +252,19 @@ select {
   box-shadow: 0 5px 16px #15233c40;
 }
 .feedback:not(:empty) { padding: 10px 15px; }
+
+.delete-dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 23px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 18px 50px #12244455;
+  color: var(--ink);
+}
+.delete-dialog::backdrop { background: #101b39a8; }
+.delete-dialog p { margin-top: 8px; color: var(--muted); }
+.delete-dialog .form-error { color: var(--danger); }
+.delete-dialog .form-actions { justify-content: flex-end; }
 
 @media (max-width: 960px) {
   .request-table thead {
