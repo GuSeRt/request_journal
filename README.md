@@ -33,3 +33,4 @@ python -m http.server 8000 --bind 127.0.0.1
 ## Развёртывание
 
 - [ПР3. Доставка файлов через Ansible](docs/practice-3.md)
+- [ПР4. Jenkins и Docker](docs/practice-4.md)

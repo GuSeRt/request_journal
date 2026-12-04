@@ -34,6 +34,48 @@ services:
       - lab-ssh:/lab-ssh:ro
     command: ["ansible-playbook", "-i", "ansible/inventory.ini", "ansible/deploy-site.yml"]
 
+  builder:
+    image: docker:29-dind
+    privileged: true
+    command: ["dockerd", "--host=unix:///var/run/lab-docker/docker.sock", "--group=1000"]
+    environment:
+      DOCKER_HOST: unix:///var/run/lab-docker/docker.sock
+    ports:
+      - "127.0.0.1:8184:8080"
+    volumes:
+      - builder-docker:/var/lib/docker
+      - builder-socket:/var/run/lab-docker
+    healthcheck:
+      test: ["CMD", "docker", "info"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  jenkins:
+    build:
+      context: ./ops/lab
+      dockerfile: jenkins.Dockerfile
+    depends_on:
+      builder:
+        condition: service_healthy
+    environment:
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=false
+      DOCKER_HOST: unix:///var/run/lab-docker/docker.sock
+      LAB_PR4_REF: ${LAB_PR4_REF:-refs/tags/lab-4}
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - builder-socket:/var/run/lab-docker
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/login"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
 volumes:
   lab-ssh:
   server-docker:
+  builder-docker:
+  builder-socket:
+  jenkins-home:
